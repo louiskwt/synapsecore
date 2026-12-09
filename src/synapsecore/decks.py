@@ -1,7 +1,8 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 
+from synapsecore.auth import CurrentDep
 from synapsecore.catalog import (
     WriteResult,
     deck_stats,
@@ -16,19 +17,6 @@ from synapsecore.folio import FolioFile
 from synapsecore.schemas import DeckList, DeckStats, StudyBody
 
 router = APIRouter(prefix="/v1", tags=["decks"])
-
-
-def require_user_id(x_user_id: Annotated[str, Header(min_length=1)]) -> str:
-    user_id = x_user_id.strip()
-    if not user_id:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="X-User-Id is required",
-        )
-    return user_id
-
-
-UserIdDep = Annotated[str, Depends(require_user_id)]
 
 
 def raise_for_write(result: WriteResult) -> None:
@@ -46,6 +34,7 @@ def raise_for_write(result: WriteResult) -> None:
 @router.get("/decks")
 def list_decks(
     session: SessionDep,
+    _current: CurrentDep,
     q: Annotated[str | None, Query()] = None,
     tag: Annotated[str | None, Query()] = None,
 ) -> DeckList:
@@ -53,7 +42,7 @@ def list_decks(
 
 
 @router.get("/decks/{deck_id}")
-def get_deck(deck_id: str, session: SessionDep) -> Response:
+def get_deck(deck_id: str, session: SessionDep, _current: CurrentDep) -> Response:
     document = read_document(session, deck_id)
     if document is None:
         raise HTTPException(
@@ -63,19 +52,21 @@ def get_deck(deck_id: str, session: SessionDep) -> Response:
 
 
 @router.post("/decks", status_code=status.HTTP_204_NO_CONTENT)
-def post_deck(body: FolioFile, session: SessionDep, user_id: UserIdDep) -> Response:
-    raise_for_write(publish_deck(session, body, user_id))
+def post_deck(body: FolioFile, session: SessionDep, current: CurrentDep) -> Response:
+    raise_for_write(publish_deck(session, body, current.user.id))
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.delete("/decks/{deck_id}", status_code=status.HTTP_204_NO_CONTENT)
-def remove_deck(deck_id: str, session: SessionDep, user_id: UserIdDep) -> Response:
-    raise_for_write(delete_deck(session, deck_id, user_id))
+def remove_deck(deck_id: str, session: SessionDep, current: CurrentDep) -> Response:
+    raise_for_write(delete_deck(session, deck_id, current.user.id))
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/decks/{deck_id}/study", status_code=status.HTTP_204_NO_CONTENT)
-def post_study(deck_id: str, body: StudyBody, session: SessionDep) -> Response:
+def post_study(
+    deck_id: str, body: StudyBody, session: SessionDep, _current: CurrentDep
+) -> Response:
     if not record_study(session, deck_id, body):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found"
@@ -84,7 +75,7 @@ def post_study(deck_id: str, body: StudyBody, session: SessionDep) -> Response:
 
 
 @router.get("/decks/{deck_id}/stats")
-def get_stats(deck_id: str, session: SessionDep) -> DeckStats:
+def get_stats(deck_id: str, session: SessionDep, _current: CurrentDep) -> DeckStats:
     stats = deck_stats(session, deck_id)
     if stats is None:
         raise HTTPException(

@@ -21,9 +21,9 @@ def test_cors_allows_expo_web() -> None:
         headers={
             "Origin": "http://localhost:8081",
             "Access-Control-Request-Method": "POST",
-            "Access-Control-Request-Headers": "content-type,x-user-id",
+            "Access-Control-Request-Headers": "content-type,authorization",
         },
     )
     assert preflight.status_code == 200
     assert preflight.headers["access-control-allow-origin"] == "*"
-    assert "x-user-id" in preflight.headers["access-control-allow-headers"]
+    assert "authorization" in preflight.headers["access-control-allow-headers"]

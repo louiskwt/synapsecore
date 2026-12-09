@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from synapsecore.auth import router as auth_router
 from synapsecore.db import init_database, shutdown_database
 from synapsecore.decks import router as decks_router
 
@@ -29,6 +30,7 @@ def create_app(database_url: str | None = None) -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.include_router(auth_router)
     app.include_router(decks_router)
 
     @app.get("/health")

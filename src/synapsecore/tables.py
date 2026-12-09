@@ -32,3 +32,22 @@ class StudyEvent(SQLModel, table=True):
     day: str
     reviewed: int
     mastered: int
+
+
+class User(SQLModel, table=True):
+    __tablename__ = "users"
+
+    id: str = Field(primary_key=True)
+    email: str = Field(unique=True, index=True)
+    password_hash: str
+    name: str
+    created_at: datetime
+
+
+class AuthSession(SQLModel, table=True):
+    __tablename__ = "sessions"
+
+    token_hash: str = Field(primary_key=True)
+    user_id: str = Field(foreign_key="users.id", index=True)
+    created_at: datetime
+    expires_at: datetime
