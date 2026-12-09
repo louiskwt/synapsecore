@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from synapsecore.db import init_database, shutdown_database
@@ -21,6 +22,13 @@ async def lifespan(app: FastAPI):
 def create_app(database_url: str | None = None) -> FastAPI:
     app = FastAPI(title="SynapseCore", lifespan=lifespan)
     app.state.database_url = database_url
+    # Expo web calls this API from another origin. Credentials stay off so any local origin can read the response.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
     app.include_router(decks_router)
 
     @app.get("/health")

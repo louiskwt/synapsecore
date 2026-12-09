@@ -8,6 +8,8 @@ FastAPI stays. The React Native client does not decide the server language. A ho
 
 The routes match `folio-client/src/api/discovery.ts`. The app calls them only when `EXPO_PUBLIC_FOLIO_API` is set. This repo does not change the client.
 
+Responses include `Access-Control-Allow-Origin: *` so Expo web, which runs on another port, can read them. Cookie credentials are not allowed. Tighten this before any public deployment.
+
 `GET /health` reports `{"status": "ok"}`.
 
 `GET /v1/decks?q=&tag=` returns `{"decks": [{"id", "title", "cardCount", "coverUrl", "tags"}]}`. `q` matches the title, case-insensitive. `tag` matches a card-tag name, case-insensitive. That is what the Search chips send (`Writing`, `Vocab`, `Math`). An empty query returns every public deck. `coverUrl` is always `null`.
