@@ -6,8 +6,18 @@ dependencies = [
     "fastapi[standard]>=0.162.5",
 ]
 
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
+
+[tool.fastapi]
+entrypoint = "synapsecore.main:app"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
