@@ -7,17 +7,27 @@ from sqlalchemy import event, inspect, text
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, SQLModel, create_engine
 
-from synapsecore.tables import DeckTag, PublicDeck, StudyEvent
+from synapsecore.tables import AuthSession, DeckTag, PublicDeck, StudyEvent, User
 
 DEFAULT_DATABASE_URL = "sqlite:///.data/folio.db"
-TABLES = (PublicDeck, DeckTag, StudyEvent)
+TABLES = (PublicDeck, DeckTag, StudyEvent, User, AuthSession)
+
+
+def normalize_database_url(url: str) -> str:
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url.removeprefix("postgres://")
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url.removeprefix("postgresql://")
+    return url
 
 
 def database_url_from(app: FastAPI) -> str:
     configured = app.state.database_url
     if isinstance(configured, str) and configured:
-        return configured
-    return os.environ.get("SYNAPSECORE_DATABASE_URL", DEFAULT_DATABASE_URL)
+        url = configured
+    else:
+        url = os.environ.get("SYNAPSECORE_DATABASE_URL", DEFAULT_DATABASE_URL)
+    return normalize_database_url(url)
 
 
 def ensure_sqlite_parent(url: str) -> None:

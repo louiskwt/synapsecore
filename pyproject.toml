@@ -4,6 +4,8 @@ version = "0.1.0"
 requires-python = ">=3.10"
 dependencies = [
     "fastapi[standard]>=0.162.5",
+    "psycopg[binary]>=3.3.10",
+    "pwdlib[argon2]>=0.3.1",
     "sqlmodel>=0.0.49",
 ]
 
