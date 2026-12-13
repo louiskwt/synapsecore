@@ -22,6 +22,16 @@ Responses include `Access-Control-Allow-Origin: *` so Expo web, which runs on an
 
 Every other `/v1` route requires `Authorization: Bearer`. A missing, unknown, or expired token returns 401.
 
+`GET /v1/push/vapid` is public and returns `{publicKey}`. It is 503 when `VAPID_PUBLIC_KEY` is unset. The client uses that key with the Web Push API.
+
+`POST /v1/push/subscribe` accepts `{endpoint, p256dh, auth}` and upserts by endpoint. `POST /v1/push/unsubscribe` accepts `{endpoint}` and deletes that row when it belongs to the session user. Both return 204.
+
+`PUT /v1/reminders` accepts `{nextPracticeDue, nextReviewDue, practiceWaiting, reviewWaiting, timezone, studyHourMinutes}`. Those are timestamps and counts from the phone. Card text never arrives. `GET /v1/reminders` returns the stored snapshot, or 404 when none exists.
+
+Reminders are a second Railway service, not the catalog process. `uv run synapsecore-reminders` (or `python -m synapsecore.jobs.due_reminders`) should run every 15–30 minutes with the same `SYNAPSECORE_DATABASE_URL`, plus `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY`, and `VAPID_SUBJECT` (`mailto:`). The job sends at most one daily push at the learner's study hour if Practice or Review is due, and at most one extra Review ping later that day before 21:00 local. It stays silent when they are caught up. Learning-step minutes never get their own ping.
+
+Generate VAPID keys once (`npx web-push generate-vapid-keys` or `vapid --gen`) and store them in the host env. The private key never goes in the Expo app.
+
 `GET /v1/decks?q=&tag=` returns `{"decks": [{"id", "title", "cardCount", "coverUrl", "tags"}]}`. `q` matches the title, case-insensitive. `tag` matches a card-tag name, case-insensitive. That is what the Search chips send (`Writing`, `Vocab`, `Math`). An empty query returns every public deck. `coverUrl` is always `null`.
 
 `GET /v1/decks/{id}` returns a Folio JSON version 2 document. Missing decks return 404.
