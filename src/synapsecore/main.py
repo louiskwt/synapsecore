@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from synapsecore.auth import router as auth_router
 from synapsecore.db import init_database, shutdown_database
 from synapsecore.decks import router as decks_router
+from synapsecore.push import router as push_router
 
 
 class HealthResponse(BaseModel):
@@ -32,6 +33,7 @@ def create_app(database_url: str | None = None) -> FastAPI:
     )
     app.include_router(auth_router)
     app.include_router(decks_router)
+    app.include_router(push_router)
 
     @app.get("/health")
     def health() -> HealthResponse:

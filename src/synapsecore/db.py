@@ -7,10 +7,26 @@ from sqlalchemy import event, inspect, text
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, SQLModel, create_engine
 
-from synapsecore.tables import AuthSession, DeckTag, PublicDeck, StudyEvent, User
+from synapsecore.tables import (
+    AuthSession,
+    DeckTag,
+    PublicDeck,
+    PushSubscription,
+    ReminderState,
+    StudyEvent,
+    User,
+)
 
 DEFAULT_DATABASE_URL = "sqlite:///.data/folio.db"
-TABLES = (PublicDeck, DeckTag, StudyEvent, User, AuthSession)
+TABLES = (
+    PublicDeck,
+    DeckTag,
+    StudyEvent,
+    User,
+    AuthSession,
+    PushSubscription,
+    ReminderState,
+)
 
 
 def normalize_database_url(url: str) -> str:
@@ -52,15 +68,21 @@ def enable_sqlite_foreign_keys(engine: Engine) -> None:
         cursor.close()
 
 
-def init_database(app: FastAPI) -> None:
-    url = database_url_from(app)
+def open_engine(database_url: str | None = None) -> Engine:
+    url = normalize_database_url(
+        database_url or os.environ.get("SYNAPSECORE_DATABASE_URL", DEFAULT_DATABASE_URL)
+    )
     ensure_sqlite_parent(url)
     connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
     engine = create_engine(url, connect_args=connect_args)
     enable_sqlite_foreign_keys(engine)
     SQLModel.metadata.create_all(engine, tables=[model.__table__ for model in TABLES])
     ensure_parent_column(engine)
-    app.state.engine = engine
+    return engine
+
+
+def init_database(app: FastAPI) -> None:
+    app.state.engine = open_engine(database_url_from(app))
 
 
 def ensure_parent_column(engine: Engine) -> None:

@@ -51,3 +51,28 @@ class AuthSession(SQLModel, table=True):
     user_id: str = Field(foreign_key="users.id", index=True)
     created_at: datetime
     expires_at: datetime
+
+
+class PushSubscription(SQLModel, table=True):
+    __tablename__ = "push_subscriptions"
+
+    endpoint: str = Field(primary_key=True)
+    user_id: str = Field(foreign_key="users.id", index=True)
+    p256dh: str
+    auth: str
+    created_at: datetime
+
+
+class ReminderState(SQLModel, table=True):
+    __tablename__ = "reminder_state"
+
+    user_id: str = Field(primary_key=True, foreign_key="users.id")
+    next_practice_due: int | None = None
+    next_review_due: int | None = None
+    practice_waiting: int = 0
+    review_waiting: int = 0
+    timezone: str = "UTC"
+    study_hour_minutes: int = 480
+    last_daily_date: str | None = None
+    last_review_ping_date: str | None = None
+    updated_at: datetime
